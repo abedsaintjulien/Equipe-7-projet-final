@@ -16,6 +16,9 @@ import java.util.TreeSet;
  */
 public final class CityMap {
 
+    /** Une intersection avec un seul voisin est un cul-de-sac. */
+    private static final int DEAD_END_DEGREE = 1;
+
     private final int width;
     private final int height;
     private final List<Node> nodes;
@@ -91,7 +94,49 @@ public final class CityMap {
         return Map.copyOf(index);
     }
 
-    // TODO Q5 (★) : degré moyen, intersection la plus connectée, culs-de-sac (listes d'adjacence) — voir docs/QUESTIONS.md
+    // FAIT Q5 (★) : degré moyen, intersection la plus connectée, culs-de-sac (listes d'adjacence)
+
+    /**
+     * Les trois chiffres qui décrivent la forme du réseau.
+     *
+     * @param averageDegree  nombre moyen de voisins d'une intersection
+     * @param busiestId      l'intersection qui a le plus de voisins, -1 si la ville n'en a aucune
+     * @param busiestDegree  le nombre de voisins de cette intersection
+     * @param deadEnds       nombre d'intersections à un seul voisin (culs-de-sac)
+     */
+    public record GraphPortrait(double averageDegree, int busiestId, int busiestDegree, int deadEnds) {
+    }
+
+    /**
+     * Dresse le portrait du graphe en parcourant <b>une seule fois</b> les intersections.
+     *
+     * <p>Les points de route sont exclus : ils ont toujours exactement deux voisins, donc les
+     * compter tirerait le degré moyen vers 2 et cacherait la vraie forme du réseau.
+     *
+     * <p>Coût : O(i) pour i intersections, car {@link #neighbors(int)} rend le tableau de voisins
+     * déjà construit et sa longueur est le degré, lue en temps constant.
+     */
+    public GraphPortrait graphPortrait() {
+        List<Integer> ids = intersectionIds();
+        long totalDegree = 0;
+        int busiestId = -1;
+        int busiestDegree = 0;
+        int deadEnds = 0;
+        for (int id : ids) {
+            int degree = neighbors(id).length;
+            totalDegree += degree;
+            if (busiestId < 0 || degree > busiestDegree) {
+                busiestId = id;
+                busiestDegree = degree;
+            }
+            if (degree == DEAD_END_DEGREE) {
+                deadEnds++;
+            }
+        }
+        double average = ids.isEmpty() ? 0 : (double) totalDegree / ids.size();
+        return new GraphPortrait(average, busiestId, busiestDegree, deadEnds);
+    }
+
     public int width() {
         return width;
     }
