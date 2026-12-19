@@ -1,15 +1,18 @@
 package com.transit.ui;
 
-import com.transit.engine.Snapshot;
+import java.awt.Component;
+import java.awt.Font;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import java.awt.Component;
-import java.awt.Font;
-import java.util.ArrayList;
-import java.util.List;
+
+import com.transit.engine.EventLog;
+import com.transit.engine.Snapshot;
+import com.transit.trip.ServiceArea;
 
 /**
  * La boîte « Vos fonctionnalités » du tableau de bord : c'est ici que les questions de
@@ -40,13 +43,25 @@ class StudentPanel extends JPanel {
 
     void refresh(Snapshot snapshot) {
         List<String> lines = new ArrayList<>();
-        // TODO Q1 : plus longue attente avant de monter
+            lines.add(String.format(
+            "Plus longue attente : %.1f min",
+            snapshot.stats().longestWaitMinutes()
+        ));
         // TODO Q2 : clients en attente, ligne par ligne
         // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
         // TODO Q8 : nombre de clients qui ont abandonné
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
-        // TODO Q10 : nombre d'intersections dans la zone de K minutes autour de l'arrêt le plus desservi
-        // TODO Q11 : les 10 derniers événements, le plus récent en haut
+        if (snapshot.stats().serviceAreaStartStop() >= 0) {
+                lines.add(String.format(
+                "Zone de %d min autour de l'arrêt %d : %d intersections",
+                ServiceArea.MAX_MINUTES,
+                snapshot.stats().serviceAreaStartStop(),
+                snapshot.stats().serviceAreaIntersectionCount()
+            ));
+        }       
+        for (EventLog.Event event : snapshot.recentEvents()) {
+            lines.add("Tick " + event.tick() + " : " + event.text());
+        }
         show(lines.isEmpty() ? List.of(EMPTY) : lines);
     }
 

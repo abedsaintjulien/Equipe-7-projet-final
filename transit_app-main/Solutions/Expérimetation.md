@@ -29,3 +29,53 @@
 - Cependant, un autobus de 40 places qui transporte seulement une vingtaine de personnes n'utilise pas toute sa capacité. Il pourrait donc être plus intéressant financièrement d'utiliser des autobus plus petits et plus fréquents.
 
 ### plus-de-bus
+
+- Le scénario avec quatre autobus par ligne donne de meilleurs résultats que le scénario par défaut. Le nombre de clients en attente passe de 57 à 17, tandis que le temps d'attente moyen diminue de 29 à 12,8 minutes.
+
+####
+
+- Cela montre que la fréquence des autobus joue un rôle très important dans le transport collectif. Même si les autobus ont une capacité limitée, le fait d'en avoir davantage permet aux clients de monter plus rapidement dans un véhicule.
+
+####
+
+- La capacité permet de transporter plus de personnes en même temps, tandis que la fréquence permet de diminuer le temps entre deux passages. Les deux éléments sont importants, mais les résultats montrent ici un avantage marqué à augmenter le nombre d'autobus.
+
+### flotte-uber
+
+- Dans le scénario flotte-uber, 60 % des clients sont hors du réseau de transport collectif et dépendent donc des Uber pour effectuer leurs déplacements.
+
+####
+
+- Les résultats montrent une attente moyenne de 73,3 minutes et un trajet moyen de 156,6 minutes. Cela indique que les véhicules ont de la difficulté à répondre efficacement à la demande.
+
+####
+
+- Un Uber passe beaucoup de temps en route vers un client parce qu'il doit d'abord se déplacer jusqu'à sa position avant de commencer la course. La distance entre le véhicule et le client influence donc directement le temps d'attente.
+
+####
+
+- Le seuil nécessaire dépend du nombre de demandes, de leur emplacement et du temps nécessaire pour effectuer les déplacements.
+
+####
+
+- Il faudrait tester plusieurs nombres d'Uber pour déterminer précisément à partir de combien de véhicules la file cesse de grossir.
+
+### demande-elevee
+
+- Dans mon scénario personnalisé, j'ai augmenté le débit de nouveaux clients à 4 par minute au lieu de 2 par minute, en conservant les autres paramètres par défaut.
+
+####
+
+- Les résultats montrent 282 clients en attente d'un autobus et aucun client en attente d'un Uber à 22 h. Le temps d'attente moyen est de 44,9 minutes et le trajet moyen est de 120,5 minutes.
+
+####
+
+- Comparativement au scénario par défaut, le nombre de clients en attente d'un autobus passe de 57 à 282. Le temps d'attente moyen augmente également de 29 à 44,9 minutes.
+
+####
+
+- Ces résultats démontrent qu'une augmentation de la demande sans augmentation de la flotte de transport peut entraîner une accumulation importante de clients. Il devient donc nécessaire d'augmenter les ressources disponibles pour maintenir un service efficace.
+
+## Limites du modèle
+
+// A TERMINER

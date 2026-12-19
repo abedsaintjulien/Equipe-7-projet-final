@@ -1,13 +1,16 @@
 package com.transit.agent;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import com.transit.engine.EventLog;
 import com.transit.metrics.Metrics;
 import com.transit.trip.BusRide;
 import com.transit.trip.Fares;
 import com.transit.trip.Ride;
 import com.transit.trip.UberRide;
 
-import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
+
 
 /**
  * Agent réactif qui suit un trajet composé de courses ({@link Ride}).
@@ -39,6 +42,7 @@ public final class Customer implements Agent {
     private final BusStops stops;
     private final Metrics metrics;
     private final Fares fares;
+    private final EventLog eventLog;
 
     private final AtomicReference<State> state = new AtomicReference<>(State.WAITING);
     private int rideIndex;
@@ -60,6 +64,7 @@ public final class Customer implements Agent {
         this.stops = stops;
         this.metrics = metrics;
         this.fares = fares;
+        this.eventLog = new EventLog();
     }
 
    /**
@@ -96,6 +101,7 @@ public final class Customer implements Agent {
                 bus = candidate;
                 setState(State.IN_TRANSIT);
                 metrics.recordBoarding(currentTick - waitingSince);
+                eventLog.publish(new EventLog.Event(currentTick, "Client " + id + " monte dans le bus " + candidate.id()));
                 payBusFareOnce();
                 return;
             }
@@ -129,6 +135,7 @@ public final class Customer implements Agent {
         setState(State.IN_TRANSIT);
         uberPickupTick = currentTick;
         metrics.recordBoarding(currentTick - waitingSince);
+        eventLog.publish(new EventLog.Event(currentTick, "Client " + id + " monte dans un Uber"));
     }
 
     /** Paie la course (montant de base + temps passé dans la voiture), puis la termine. */
@@ -155,11 +162,14 @@ public final class Customer implements Agent {
         if (rideIndex == trip.size() - 1) {
             setState(State.ARRIVED);
             metrics.recordDelivery(currentTick - spawnTick, paidCents);
+            eventLog.publish(new EventLog.Event(currentTick, "Client " + id + " arrive à destination"));
+
         } else {
             rideIndex++;
             waitingSince = currentTick;
             setState(State.WAITING);
             metrics.recordTransfer();
+            eventLog.publish(new EventLog.Event(currentTick, "Client " + id + " effectue une correspondance"));
         }
     }
 

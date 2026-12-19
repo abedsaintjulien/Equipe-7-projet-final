@@ -23,6 +23,13 @@ public final class ShortestPath {
 
     /** Un tronçon sortant : aller à {@code to} pour un coût {@code cost} (doit être &gt;= 0). */
     public record Step<N>(N to, double cost) {
+        public Step {
+            if (cost < 0 || Double.isNaN(cost)) {
+                throw new IllegalArgumentException(
+                        "Step cost must be non-negative: " + cost
+                );
+            }
+        }
     }
 
     /** Les nœuds d'une source à une cible (les deux inclus) et le coût total. */
