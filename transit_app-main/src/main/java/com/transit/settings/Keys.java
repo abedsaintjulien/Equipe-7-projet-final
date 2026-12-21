@@ -43,4 +43,19 @@ final class Keys {
         }
         return value;
     }
+
+    String choice(String key, String... allowed) {
+        String value = raw(key).toLowerCase();
+
+        for (String option : allowed) {
+            if (value.equals(option)) {
+                return value;
+            }
+        }
+
+        throw new IllegalArgumentException(
+                key + " = " + value + " : valeur attendue : "
+                        + String.join(" ou ", allowed)
+        );
+    }
 }

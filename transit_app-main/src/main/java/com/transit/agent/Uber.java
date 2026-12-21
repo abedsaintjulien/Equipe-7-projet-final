@@ -66,11 +66,15 @@ public final class Uber implements Agent {
      * Essaie les demandes ouvertes de la plus proche à la plus lointaine ; un autre Uber peut gagner n'importe laquelle.
      */
     private void claimNearestRequest() {
-        Node here = map.node(movement.targetNode());
-        List<Customer> byDistance = requests.open().stream()
-                .sorted(Comparator.comparingDouble(c -> here.distanceTo(map.node(c.currentRide().from()))))
-                .toList();
-        for (Customer candidate : byDistance) {
+        List<Customer> candidates = requests.open();
+
+        if (!requests.isFifo()) {
+            Node here = map.node(movement.targetNode());
+
+            candidates = candidates.stream().sorted(Comparator.comparingDouble(c -> here.distanceTo(map.node(c.currentRide().from())))).toList();
+        }
+
+        for (Customer candidate : candidates) {
             if (candidate.tryClaim()) {
                 customer = candidate;
                 onBoard = false;
