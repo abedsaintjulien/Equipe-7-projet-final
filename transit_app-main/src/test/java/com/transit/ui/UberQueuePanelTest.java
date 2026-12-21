@@ -8,6 +8,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,7 +32,9 @@ class UberQueuePanelTest {
             customers.add(new CustomerView(i, 2, CustomerView.Mode.UBER, 0, i));
         }
 
-        Snapshot snapshot = new Snapshot(100, List.of(), customers, new Snapshot.Stats(8, 8, 0, 0, 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0.0), 0, 0);
+        Snapshot snapshot = new Snapshot(100, List.of(), customers, new Snapshot.Stats(8, 8, 0, 0, 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0.0, 0.0, 0, 0),0,0,List.of(),Map.of() );
+
+
 
         // Actualiser le panneau sur le thread graphique Swing.
         SwingUtilities.invokeAndWait(() -> panel.refresh(snapshot));

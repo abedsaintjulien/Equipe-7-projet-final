@@ -60,6 +60,7 @@ public final class Simulation implements Runnable {
     private volatile Snapshot snapshot;
     private final EventLog eventLog = new EventLog();
     private List<EventLog.Event> recentEvents = List.of();
+    private final Dispatcher dispatcher;
 
     public Simulation(CityMap map, Settings settings) {
         Random random = new Random(settings.seed());
@@ -77,6 +78,7 @@ public final class Simulation implements Runnable {
         }
         TripPlanner planner = new TripPlanner(map, settings.customers().transferMinutes());
         spawner = new CustomerSpawner(map, planner, random, settings.customers());
+        this.dispatcher = new Dispatcher(map);
         publishSnapshot();
     }
 
@@ -127,7 +129,7 @@ public final class Simulation implements Runnable {
 
         // 2. Uber (en parallèle) : les Uber libres se disputent les demandes ouvertes
         // TODO Q12 (★★★) : un dispatcher central qui apparie Uber et clients (PriorityQueue de paires) — voir docs/QUESTIONS.md
-        uberRequests.refresh(customers);
+        dispatcher.dispatch(ubers, customers);
         ubers.parallelStream().forEach(u -> u.update(tick));
 
         // 3. Clients (en parallèle), en deux temps : tout le monde descend, puis tout le monde monte.
