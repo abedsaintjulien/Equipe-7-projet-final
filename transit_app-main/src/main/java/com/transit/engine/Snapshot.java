@@ -1,17 +1,15 @@
 package com.transit.engine;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import com.transit.agent.Bus;
-import com.transit.agent.Customer;
-import com.transit.agent.CustomerView;
-import com.transit.agent.Uber;
-import com.transit.agent.VehicleView;
+import com.transit.agent.*;
 import com.transit.metrics.Metrics;
 import com.transit.model.Time;
 import com.transit.trip.BusRide;
 import com.transit.trip.UberRide;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * État immuable du monde, publié par le moteur après chaque tick.
@@ -21,12 +19,13 @@ import com.transit.trip.UberRide;
  * @param publishedAtNanos {@link System#nanoTime()} au moment de la publication
  * @param tickPeriodNanos  durée actuelle d'un tick (plus courte en avance rapide)
  */
-public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView> waiting,
-                       Stats stats, long publishedAtNanos, long tickPeriodNanos, List<EventLog.Event> recentEvents) {
+public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView> waiting, Stats stats,
+                       long publishedAtNanos, long tickPeriodNanos, List<EventLog.Event> recentEvents,Map<Integer, Integer> waitingByLine) {
 
     public Snapshot {
         vehicles = List.copyOf(vehicles);
         waiting = List.copyOf(waiting);
+        waitingByLine = Map.copyOf(waitingByLine);
         recentEvents = List.copyOf(recentEvents);
     }
 
@@ -38,22 +37,38 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
         ubers.forEach(u -> vehicles.add(u.view()));
 
         List<CustomerView> waiting = new ArrayList<>();
+
+// TODO Q2 (FAIT) : compter les clients en attente par ligne
+        Map<Integer, Integer> waitingByLine = new HashMap<>();
+
         long inTransit = 0;
+
         for (Customer c : customers) {
             if (c.isWaiting()) {
-                waiting.add(view(c));
+
+                CustomerView customerView = view(c);
+                waiting.add(customerView);
+
+                if (customerView.mode() == CustomerView.Mode.BUS) {
+                    waitingByLine.merge(
+                            customerView.line(),
+                            1,
+                            Integer::sum
+                    );
+                }
+
             } else if (c.state() == Customer.State.IN_TRANSIT) {
                 inTransit++;
             }
         }
-        // TODO Q2 (★) : compter les clients en attente par ligne (Map<Integer, Integer>) — voir docs/QUESTIONS.md
         // TODO Q3 (★) : taux d'occupation moyen des bus et bus le plus chargé — voir docs/QUESTIONS.md
         int fullBuses = (int) buses.stream().filter(Bus::isFull).count();
         Stats stats = new Stats(metrics.spawned(), customers.size() - inTransit, inTransit, metrics.delivered(),
                 metrics.transfers(), metrics.averageWaitMinutes(), metrics.averageTripMinutes(), fullBuses,
                 metrics.busFares(), metrics.busRevenueCents(), metrics.uberFares(), metrics.uberRevenueCents(),
                 metrics.averageTripPriceCents(), metrics.longestWaitMinutes(), serviceAreaStartStop, serviceAreaIntersectionCount);
-        return new Snapshot(tick, vehicles, waiting, stats, System.nanoTime(), tickPeriodNanos, recentEvents);
+        return new Snapshot(tick, vehicles, waiting, stats,
+                System.nanoTime(), tickPeriodNanos, recentEvents, waitingByLine);
     }
 
     private static CustomerView view(Customer c) {

@@ -55,4 +55,21 @@ class SettingsTest {
             assertEquals(onDisk, Set.copyOf(Scenarios.BUNDLED), "Scenarios.BUNDLED doit lister chaque fichier de scenarios/");
         }
     }
+
+    @Test
+    void fifoDispatchCanBeSelected() throws IOException {
+        Path scenario = Files.createTempFile("fifo", ".properties");
+        Files.writeString(scenario, "fleet.uberDispatch = fifo\n");
+
+        Settings settings = Settings.load(scenario);
+
+        assertEquals("fifo", settings.fleet().uberDispatch());
+    }
+
+    @Test
+    void nearestIsTheDefaultDispatch() {
+        Settings settings = Settings.defaults();
+
+        assertEquals("nearest", settings.fleet().uberDispatch());
+    }
 }

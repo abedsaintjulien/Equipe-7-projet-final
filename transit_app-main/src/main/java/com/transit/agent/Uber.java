@@ -5,11 +5,7 @@ import com.transit.model.Node;
 import com.transit.model.Time;
 import com.transit.trip.Roads;
 
-import java.util.ArrayDeque;
-import java.util.Comparator;
-import java.util.Deque;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 /**
  * Agent proactif. Libre, il réserve la demande ouverte la plus proche (ou erre, sans jamais faire
@@ -44,9 +40,6 @@ public final class Uber implements Agent {
 
     @Override
     public void update(long currentTick) {
-        if (customer == null) {
-            claimNearestRequest();
-        }
         if (stopTicksLeft > 0) {
             stopTicksLeft--; // arrêté le temps que le client monte ou descende
         } else if (movement.isIdle()) {
@@ -66,11 +59,15 @@ public final class Uber implements Agent {
      * Essaie les demandes ouvertes de la plus proche à la plus lointaine ; un autre Uber peut gagner n'importe laquelle.
      */
     private void claimNearestRequest() {
-        Node here = map.node(movement.targetNode());
-        List<Customer> byDistance = requests.open().stream()
-                .sorted(Comparator.comparingDouble(c -> here.distanceTo(map.node(c.currentRide().from()))))
-                .toList();
-        for (Customer candidate : byDistance) {
+        List<Customer> candidates = requests.open();
+
+        if (!requests.isFifo()) {
+            Node here = map.node(movement.targetNode());
+
+            candidates = candidates.stream().sorted(Comparator.comparingDouble(c -> here.distanceTo(map.node(c.currentRide().from())))).toList();
+        }
+
+        for (Customer candidate : candidates) {
             if (candidate.tryClaim()) {
                 customer = candidate;
                 onBoard = false;
@@ -127,5 +124,26 @@ public final class Uber implements Agent {
 
     public boolean isFree() {
         return customer == null;
+    }
+
+    public int targetNode() {
+        return movement.targetNode();
+    }
+
+    public boolean assign(Customer candidate) {
+        if (!isFree()) {
+            return false;
+        }
+
+        if (!candidate.tryClaim()) {
+            return false;
+        }
+
+        customer = candidate;
+        onBoard = false;
+
+        driveTo(candidate.currentRide().from());
+
+        return true;
     }
 }

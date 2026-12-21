@@ -47,7 +47,7 @@ public final class Simulation implements Runnable {
     private final List<Customer> customers = new ArrayList<>();
     private final BusStops busStops = new BusStops();
     private final Metrics metrics = new Metrics();
-    private final UberRequests uberRequests = new UberRequests();
+    private UberRequests uberRequests = new UberRequests();
     private final CustomerSpawner spawner;
     private final int serviceAreaStartStop;
     private final int serviceAreaIntersectionCount;
@@ -60,11 +60,13 @@ public final class Simulation implements Runnable {
     private volatile Snapshot snapshot;
     private final EventLog eventLog = new EventLog();
     private List<EventLog.Event> recentEvents = List.of();
+    private final Dispatcher dispatcher;
 
     public Simulation(CityMap map, Settings settings) {
         Random random = new Random(settings.seed());
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
+        this.uberRequests = new UberRequests(settings.fleet().uberDispatch().equals("fifo"));
         ServiceArea.Result area = ServiceArea.analyze(map);
         this.serviceAreaStartStop = area.startStop();
         this.serviceAreaIntersectionCount = area.intersectionCount();
@@ -76,6 +78,7 @@ public final class Simulation implements Runnable {
         }
         TripPlanner planner = new TripPlanner(map, settings.customers().transferMinutes());
         spawner = new CustomerSpawner(map, planner, random, settings.customers());
+        this.dispatcher = new Dispatcher(map);
         publishSnapshot();
     }
 
@@ -126,7 +129,7 @@ public final class Simulation implements Runnable {
 
         // 2. Uber (en parallèle) : les Uber libres se disputent les demandes ouvertes
         // TODO Q12 (★★★) : un dispatcher central qui apparie Uber et clients (PriorityQueue de paires) — voir docs/QUESTIONS.md
-        uberRequests.refresh(customers);
+        dispatcher.dispatch(ubers, customers);
         ubers.parallelStream().forEach(u -> u.update(tick));
 
         // 3. Clients (en parallèle), en deux temps : tout le monde descend, puis tout le monde monte.

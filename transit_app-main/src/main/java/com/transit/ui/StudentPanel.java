@@ -14,6 +14,9 @@ import com.transit.engine.EventLog;
 import com.transit.engine.Snapshot;
 import com.transit.trip.ServiceArea;
 
+import java.util.Map;
+import java.util.TreeMap;
+
 /**
  * La boîte « Vos fonctionnalités » du tableau de bord : c'est ici que les questions de
  * développement affichent leurs résultats (voir {@code docs/QUESTIONS.md}).
@@ -48,6 +51,14 @@ class StudentPanel extends JPanel {
             snapshot.stats().longestWaitMinutes()
         ));
         // TODO Q2 : clients en attente, ligne par ligne
+
+        Map<Integer, Integer> sortedLines =
+                new TreeMap<>(snapshot.waitingByLine());
+
+        for (Map.Entry<Integer, Integer> entry : sortedLines.entrySet()) {
+            lines.add("Ligne " + entry.getKey()
+                    + " : " + entry.getValue() + " clients");
+        }
         // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
         // TODO Q8 : nombre de clients qui ont abandonné
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
