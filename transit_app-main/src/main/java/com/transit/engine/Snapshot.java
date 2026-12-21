@@ -1,5 +1,8 @@
 package com.transit.engine;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.transit.agent.Bus;
 import com.transit.agent.Customer;
 import com.transit.agent.CustomerView;
@@ -10,9 +13,6 @@ import com.transit.model.Time;
 import com.transit.trip.BusRide;
 import com.transit.trip.UberRide;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * État immuable du monde, publié par le moteur après chaque tick.
  * L'interface ne lit que des snapshots : elle ne voit donc jamais un monde à moitié mis à jour.
@@ -22,16 +22,17 @@ import java.util.List;
  * @param tickPeriodNanos  durée actuelle d'un tick (plus courte en avance rapide)
  */
 public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView> waiting,
-                       Stats stats, long publishedAtNanos, long tickPeriodNanos) {
+                       Stats stats, long publishedAtNanos, long tickPeriodNanos, List<EventLog.Event> recentEvents) {
 
     public Snapshot {
         vehicles = List.copyOf(vehicles);
         waiting = List.copyOf(waiting);
+        recentEvents = List.copyOf(recentEvents);
     }
 
     /** Prend la photo du monde à la fin d'un tick. Thread du moteur seulement. */
     static Snapshot capture(long tick, List<Bus> buses, List<Uber> ubers, List<Customer> customers,
-                            Metrics metrics, long tickPeriodNanos) {
+                            Metrics metrics, long tickPeriodNanos, int serviceAreaStartStop, int serviceAreaIntersectionCount, List<EventLog.Event> recentEvents) {
         List<VehicleView> vehicles = new ArrayList<>(buses.size() + ubers.size());
         buses.forEach(b -> vehicles.add(b.view()));
         ubers.forEach(u -> vehicles.add(u.view()));
@@ -51,9 +52,8 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
         Stats stats = new Stats(metrics.spawned(), customers.size() - inTransit, inTransit, metrics.delivered(),
                 metrics.transfers(), metrics.averageWaitMinutes(), metrics.averageTripMinutes(), fullBuses,
                 metrics.busFares(), metrics.busRevenueCents(), metrics.uberFares(), metrics.uberRevenueCents(),
-                metrics.averageTripPriceCents());
-
-        return new Snapshot(tick, vehicles, waiting, stats, System.nanoTime(), tickPeriodNanos);
+                metrics.averageTripPriceCents(), metrics.longestWaitMinutes(), serviceAreaStartStop, serviceAreaIntersectionCount);
+        return new Snapshot(tick, vehicles, waiting, stats, System.nanoTime(), tickPeriodNanos, recentEvents);
     }
 
     private static CustomerView view(Customer c) {
@@ -71,6 +71,6 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
     public record Stats(long spawned, long waiting, long inTransit, long delivered, long transfers,
                         double averageWaitMinutes, double averageTripMinutes, int fullBuses,
                         long busFares, long busRevenueCents, long uberFares, long uberRevenueCents,
-                        double averageTripPriceCents) {
+                        double averageTripPriceCents, double longestWaitMinutes, int serviceAreaStartStop, int serviceAreaIntersectionCount) {
     }
 }

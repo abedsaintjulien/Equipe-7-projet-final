@@ -1,15 +1,15 @@
 package com.transit.engine;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
 import com.transit.model.CityMap;
 import com.transit.model.Time;
 import com.transit.settings.Settings;
 import com.transit.trip.Ride;
 import com.transit.trip.TripPlanner;
 import com.transit.trip.UberRide;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
 
 /**
  * Décide combien de clients apparaissent à chaque tick, d'où ils partent et où ils vont, et planifie
