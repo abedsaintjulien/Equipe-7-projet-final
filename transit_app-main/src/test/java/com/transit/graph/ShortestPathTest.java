@@ -1,15 +1,16 @@
 package com.transit.graph;
 
-import com.transit.graph.ShortestPath.Step;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+
+import com.transit.graph.ShortestPath.Step;
 
 class ShortestPathTest {
 
@@ -51,4 +52,17 @@ class ShortestPathTest {
         Optional<ShortestPath.Path<String>> path = ShortestPath.find(Set.of("A"), "D"::equals, GRAPH::get);
         assertTrue(path.isEmpty());
     }
+
+
+    @Test
+    void rejectsNegativeStepCost() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Step<>("B", -5),
+                "Un coût négatif doit être refusé"
+        );
+    }
+
+    // bug test 1
+
 }

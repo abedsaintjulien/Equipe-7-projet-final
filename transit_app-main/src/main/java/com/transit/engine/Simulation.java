@@ -1,5 +1,10 @@
 package com.transit.engine;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.util.concurrent.locks.LockSupport;
+
 import com.transit.agent.Bus;
 import com.transit.agent.BusStops;
 import com.transit.agent.Customer;
@@ -11,12 +16,9 @@ import com.transit.model.CityMap;
 import com.transit.settings.Settings;
 import com.transit.trip.Fares;
 import com.transit.trip.Ride;
+import com.transit.trip.ServiceArea;
 import com.transit.trip.TripPlanner;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-import java.util.concurrent.locks.LockSupport;
 
 /**
  * Le moteur de simulation : possède tous les agents et les fait avancer sur un thread dédié,
@@ -47,7 +49,8 @@ public final class Simulation implements Runnable {
     private final Metrics metrics = new Metrics();
     private UberRequests uberRequests = new UberRequests();
     private final CustomerSpawner spawner;
-
+    private final int serviceAreaStartStop;
+    private final int serviceAreaIntersectionCount;
     private final int ticksPerSecond;
     private final Fares fares;
     private long tick;
@@ -55,12 +58,17 @@ public final class Simulation implements Runnable {
     private volatile int speed = 1;
     private volatile boolean paused;
     private volatile Snapshot snapshot;
+    private final EventLog eventLog = new EventLog();
+    private List<EventLog.Event> recentEvents = List.of();
 
     public Simulation(CityMap map, Settings settings) {
         Random random = new Random(settings.seed());
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
         this.uberRequests = new UberRequests(settings.fleet().uberDispatch().equals("fifo"));
+        ServiceArea.Result area = ServiceArea.analyze(map);
+        this.serviceAreaStartStop = area.startStop();
+        this.serviceAreaIntersectionCount = area.intersectionCount();
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
         for (int i = 1; i <= settings.fleet().ubers(); i++) {
@@ -130,7 +138,7 @@ public final class Simulation implements Runnable {
 
         // 4. Bilan (un par un)
         // TODO Q8 (★★) : retirer les clients qui abandonnent, avec une PriorityQueue triée par échéance — voir docs/QUESTIONS.md
-        // TODO Q11 (★★★) : vider le journal des événements (ConcurrentLinkedQueue) et garder les 10 derniers — voir docs/QUESTIONS.md
+        recentEvents = eventLog.drain();
         customers.removeIf(c -> c.state() == Customer.State.ARRIVED);
         for (List<Ride> trip : spawner.nextTrips()) {
             customers.add(new Customer(nextCustomerId++, trip, tick, busStops, metrics, fares));
@@ -140,8 +148,18 @@ public final class Simulation implements Runnable {
     }
 
     private void publishSnapshot() {
-        snapshot = Snapshot.capture(tick, buses, ubers, customers, metrics, tickPeriodNanos());
-    }
+        snapshot = Snapshot.capture(
+            tick,
+            buses,
+            ubers,
+            customers,
+            metrics,
+            tickPeriodNanos(),
+            serviceAreaStartStop,
+            serviceAreaIntersectionCount,
+            recentEvents
+    );
+}
 
     private long tickPeriodNanos() {
         return 1_000_000_000L / ((long) ticksPerSecond * speed);

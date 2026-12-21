@@ -1,16 +1,13 @@
 package com.transit.agent;
 
-import com.transit.engine.Simulation;
-import com.transit.model.TestMaps;
-import com.transit.model.Time;
-
-import org.junit.jupiter.api.Test;
-
-import static com.transit.model.Time.TICKS_PER_SIM_MINUTE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+
+import com.transit.model.TestMaps;
+import static com.transit.model.Time.TICKS_PER_SIM_MINUTE;
 
 class MovementTest {
 
@@ -35,6 +32,22 @@ class MovementTest {
         }
         assertEquals(20, movement.x(), 1e-9);
         assertEquals(20 - 40.0 / TICKS_PER_SIM_MINUTE, movement.previousX(), 1e-9);
+    }
+
+
+    @Test
+    void previousPositionIsUpdatedWhenMovementIsStopped() {
+        // Arrange : le véhicule commence à l'arrêt au nœud 0.
+        Movement stoppedMovement = new Movement(TestMaps.street(), 0);
+        double stoppedX = stoppedMovement.x();
+
+        // Act : on avance d'un tick sans lui donner de destination.
+        boolean edgeCompleted = stoppedMovement.step();
+
+        // Assert : il reste arrêté et previousX correspond à sa position.
+        assertFalse(edgeCompleted);
+        assertTrue(stoppedMovement.isIdle());
+        assertEquals(stoppedX, stoppedMovement.previousX(), 1e-9);
     }
 
     @Test
