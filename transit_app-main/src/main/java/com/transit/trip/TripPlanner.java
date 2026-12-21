@@ -5,7 +5,9 @@ import com.transit.model.CityMap;
 import com.transit.trip.BusNetwork.Boarding;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Planifie les trajets des clients.
@@ -21,6 +23,13 @@ public final class TripPlanner {
     private final BusNetwork graph;
 
     /**
+     * Itinéraires déjà calculés. Une {@link HashMap} simple suffit : {@link #planByBus} n'est appelée que
+     * par {@code CustomerSpawner}, dans la phase 4 de {@code Simulation.tick()}, qui s'exécute
+     * uniquement sur le thread du moteur. Aucun accès concurrent, donc aucune synchronisation à payer.
+     */
+    private final Map<StopPair, List<BusRide>> cache = new HashMap<>();
+
+    /**
      * @param transferMinutes attente estimée à une correspondance, qui fait coûter du temps aux changements de ligne
      */
     public TripPlanner(CityMap map, int transferMinutes) {
@@ -28,7 +37,16 @@ public final class TripPlanner {
         this.graph = new BusNetwork(map, transferMinutes);
     }
 
-    // TODO Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap) — voir docs/QUESTIONS.md
+    // FAIT Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap)
+
+    /**
+     * La clé du cache : un couple d'arrêts. Un {@code record} fournit {@code equals} et {@code hashCode}
+     * sur le <b>contenu</b> ; un {@code int[]} les hérite d'{@code Object} et comparerait les adresses,
+     * si bien que deux clés identiques ne se retrouveraient jamais dans la table.
+     */
+    public record StopPair(int origin, int destination) {
+    }
+
     /**
      * @return les courses en bus les plus rapides de {@code origin} à {@code destination} (deux arrêts), ou
      *         une liste vide si c'est le même arrêt, si ce ne sont pas des arrêts, ou s'ils ne sont pas reliés
@@ -37,8 +55,13 @@ public final class TripPlanner {
         if (origin == destination || !map.isStop(origin) || !map.isStop(destination)) {
             return List.of();
         }
-        return ShortestPath.find(graph.boardingsAt(origin), b -> b.stop() == destination, graph::steps)
-                .map(path -> toRides(path.nodes()))
+        return cache.computeIfAbsent(new StopPair(origin, destination), this::searchByBus);
+    }
+
+    /** Le calcul coûteux : un Dijkstra complet sur le réseau de bus. Lancé une seule fois par couple d'arrêts. */
+    private List<BusRide> searchByBus(StopPair pair) {
+        return ShortestPath.find(graph.boardingsAt(pair.origin()), b -> b.stop() == pair.destination(), graph::steps)
+                .map(path -> List.copyOf(toRides(path.nodes())))
                 .orElse(List.of());
     }
 
